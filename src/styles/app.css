@@ -1,20 +1,15 @@
-import { HashRouter, Routes, Route, NavLink, Navigate } from "react-router-dom";
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
-import Login from "./pages/Login"; import Home from "./pages/Home"; import Routines from "./pages/Routines"; import Profile from "./pages/Profile";
-import "./styles/app.css";
-
-function Shell() {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="center" role="status">Loading…</div>;
-  if (!user) return <Login />;
-  return (
-    <div className="shell">
-      <header className="top"><img src="./logo.svg" alt="" width="32" height="32" /><strong>Experts Legacy</strong></header>
-      <main className="content"><Routes>
-        <Route path="/" element={<Home />} /><Route path="/routine" element={<Routines />} /><Route path="/profile" element={<Profile />} />
-        <Route path="*" element={<Navigate to="/" />} /></Routes></main>
-      <nav className="tabs" aria-label="Main"><NavLink to="/" end>Today</NavLink><NavLink to="/routine">Routine</NavLink><NavLink to="/profile">Profile</NavLink></nav>
-    </div>
-  );
-}
-export default function App() { return <AuthProvider><HashRouter><Shell /></HashRouter></AuthProvider>; }
+select{font:inherit;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+.between{justify-content:space-between;align-items:center}.grow{flex:1;min-width:0}
+.pw{position:relative;display:flex}.pw input{flex:1;padding-right:64px}
+.pw button{position:absolute;right:4px;top:4px;bottom:4px;border:0;background:none;color:var(--royal);font:inherit;font-weight:600;cursor:pointer;padding:0 10px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats b{display:block;font:700 1.4rem Fraunces,serif}.stats span{font-size:.8rem;color:var(--muted)}
+.task{display:flex;gap:14px;align-items:center;border-left:5px solid var(--line)}
+.p-High{border-left-color:#b3261e}.p-Medium{border-left-color:var(--gold)}.p-Low{border-left-color:var(--royal)}
+.task p{margin:0}.done{text-decoration:line-through;color:var(--muted)}
+.check{width:36px;height:36px;border-radius:50%;border:2px solid var(--muted);background:none;color:#fff;font-weight:700;cursor:pointer;flex:none}
+.check.on{background:var(--ok);border-color:var(--ok);transform:scale(1.08)}
+.days{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}.days legend{font-weight:500;font-size:.9rem;margin-bottom:6px}
+.day{flex-direction:row;padding:8px 12px;border:1px solid var(--line);border-radius:20px;cursor:pointer}
+.day.on{background:var(--navy);color:#fff;border-color:var(--navy)}.day input{position:absolute;opacity:0;width:0}
+.day:focus-within{outline:3px solid var(--gold)}

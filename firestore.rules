@@ -144,6 +144,13 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
     }
 
+    match /users/{uid}/focusSessions/{id} {
+      allow read, delete: if me(uid);
+      allow create: if me(uid)
+        && request.resource.data.keys().hasOnly(['minutes','taskId','taskTitle','day','at','manual'])
+        && request.resource.data.minutes is int && request.resource.data.minutes >= 1 && request.resource.data.minutes <= 240;
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

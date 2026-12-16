@@ -1,0 +1,5 @@
+.pill{font-size:.72rem;padding:3px 8px;border-radius:12px;background:rgba(255,255,255,.15);white-space:nowrap}
+.pill.offline{background:#b3261e}.pill.syncing{background:var(--royal)}.pill.failed{background:#b3261e}.pill.done{background:var(--ok)}
+.zen{position:fixed;inset:0;z-index:50;background:var(--navy);color:#fff;padding:var(--s);display:flex;flex-direction:column;overflow:auto}
+.zenbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
+.zenform{width:100%;max-width:320px}.zenform label{color:#cfd8e8}.zenlimit{font-size:.8rem;color:#cfd8e8;margin:0}

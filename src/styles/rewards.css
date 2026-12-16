@@ -1,0 +1,4 @@
+.center-t{align-items:center}.scroll{overflow-x:auto;padding-bottom:4px}
+.chip{font:inherit;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.item{gap:12px;flex-wrap:wrap}.item p{margin:0}.icon{font-size:1.8rem}.locked{opacity:.55}

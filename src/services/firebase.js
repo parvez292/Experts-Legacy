@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 const firebaseConfig = {
   apiKey: "AIzaSyDvODmF48ofkv-k29zS4q5O92Cpv3NmOxc",
   authDomain: "experts-legacy.firebaseapp.com",
@@ -11,6 +11,10 @@ const firebaseConfig = {
   measurementId: "G-QM0DECY6WS",
 };
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+// IndexedDB-backed cache: routines, logs and stats stay readable offline.
+let firestore;
+try { firestore = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch { firestore = getFirestore(app); }
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+export const db = firestore;
 export const googleProvider = new GoogleAuthProvider();

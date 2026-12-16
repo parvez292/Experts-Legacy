@@ -6,7 +6,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if request.auth != null;
       allow create, update: if me(uid)
-        && request.resource.data.keys().hasOnly(['username','photoURL','createdAt'])
+        && request.resource.data.keys().hasOnly(['username','usernameLower','photoURL','createdAt'])
         && request.resource.data.username is string
         && request.resource.data.username.size() >= 3
         && request.resource.data.username.size() <= 24;
@@ -63,6 +63,37 @@ service cloud.firestore {
     match /users/{uid}/transactions/{id} {
       allow read: if me(uid);
       allow create: if me(uid) && request.resource.data.keys().hasOnly(['type','amount','note','at']);
+    }
+
+    match /friendRequests/{id} {
+      allow read: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.from == request.auth.uid
+        && request.resource.data.to != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.to
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['from','to','fromName','toName','status','at']);
+      allow update: if request.auth != null && resource.data.to == request.auth.uid && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted','rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+    match /friendships/{id} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null && request.resource.data.keys().hasOnly(['members','at'])
+        && request.resource.data.members.size() == 2
+        && get(/databases/$(database)/documents/friendRequests/$(id)).data.to == request.auth.uid
+        && get(/databases/$(database)/documents/friendRequests/$(id)).data.status == 'pending'
+        && request.resource.data.members[0] == get(/databases/$(database)/documents/friendRequests/$(id)).data.from
+        && request.resource.data.members[1] == request.auth.uid;
+      allow delete: if request.auth != null && request.auth.uid in resource.data.members;
+    }
+    // Client-computed summary. Rules validate shape only (no backend to verify EXP).
+    match /leaderboard/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['username','photoURL','level','totalExp','weekKey','weekBase','weekExp','monthKey','monthBase','monthExp'])
+        && request.resource.data.totalExp is int && request.resource.data.weekExp is int && request.resource.data.monthExp is int
+        && request.resource.data.weekExp >= 0 && request.resource.data.monthExp >= 0;
     }
 
     match /{document=**} { allow read, write: if false; }

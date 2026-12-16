@@ -28,17 +28,17 @@ export async function completeTask(uid, routine, key) {
     const exp = s.exp + gain;
     tx.set(logRef(uid, key), { completed: { ...(log.completed || {}), [routine.id]: true },
       evaluated: !!log.evaluated, expEarned: (log.expEarned || 0) + gain }, { merge: true });
-    tx.set(statsRef(uid), { ...s, exp, level: levelFromExp(exp), coins: s.coins + (CONFIG.coins[routine.priority] ?? 3) });
+    tx.set(statsRef(uid), { ...s, exp, level: levelFromExp(exp), coins: s.coins + (CONFIG.coins[routine.priority] ?? 3), tasksCompleted: (s.tasksCompleted || 0) + 1 });
   });
 }
 
-async function evaluateDay(uid, key, routines) {
+async function evaluateDay(uid, key, routines, rest) {
   await runTransaction(db, async (tx) => {
     const [ls, ss] = await Promise.all([tx.get(logRef(uid, key)), tx.get(statsRef(uid))]);
     const s = readStats(ss);
     if (s.lastEvaluated >= key) return; // audit guard: never evaluate twice
     const log = ls.exists() ? ls.data() : { completed: {} };
-    const scheduled = routines.filter((r) => isScheduled(r, key));
+    const scheduled = rest.has(key) ? [] : routines.filter((r) => isScheduled(r, key));
     const missed = scheduled.filter((r) => !log.completed?.[r.id]);
     let { exp, streak, longestStreak } = s, penalty = 0, bonus = 0;
     if (scheduled.length) {
@@ -58,7 +58,8 @@ export async function evaluatePastDays(uid) {
   const today = dateKey();
   const routines = (await getDocs(routinesCol(uid))).docs.map((d) => ({ id: d.id, ...d.data() }));
   if (!routines.length) return;
+  const rest = new Set((await getDocs(collection(db, "users", uid, "restDays"))).docs.map((d) => d.data().day));
   const s = readStats(await getDoc(statsRef(uid)));
   let k = s.lastEvaluated ? addDays(s.lastEvaluated, 1) : routines.map((r) => r.createdKey).sort()[0];
-  for (let n = 0; k < today && n < 31; n++, k = addDays(k, 1)) await evaluateDay(uid, k, routines);
+  for (let n = 0; k < today && n < 31; n++, k = addDays(k, 1)) await evaluateDay(uid, k, routines, rest);
 }

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import AnalyticsView from "../features/analytics/AnalyticsView";
 import HistoryView from "../features/analytics/HistoryView";
 import "../styles/rewards.css"; import "../styles/insights.css";
 export default function Insights() {
-  const [t, setT] = useState("a");
+  const { tab } = useParams(); const [t, setT] = useState(tab || "a"); useEffect(() => { if (tab) setT(tab); }, [tab]);
   return (
     <section className="stack">
       <h2>Insights</h2>

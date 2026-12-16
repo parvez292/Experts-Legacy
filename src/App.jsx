@@ -2,6 +2,7 @@ import { HashRouter, Routes, Route, NavLink, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { useLeaderboardSync } from "./features/leaderboard/useLeaderboardSync";
 import { useReminders } from "./features/notify/useReminders";
+import { useBuddySync } from "./features/buddy/useBuddySync";
 import { useNearby } from "./features/notify/useNearby";
 import { useSyncStatus } from "./services/sync";
 import SyncPill from "./components/SyncPill";
@@ -15,6 +16,7 @@ const TABS = [["/", "Today", "🏠"], ["/routine", "Routine", "📋"], ["/focus"
 function Shell() {
   const { user, profile, loading } = useAuth();
   useLeaderboardSync(user, profile);
+  useBuddySync(user);
   const [rem, dismiss] = useReminders(user);
   const [near, clearNear] = useNearby(user);
   const sync = useSyncStatus(user?.uid);

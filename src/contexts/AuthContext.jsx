@@ -11,10 +11,10 @@ async function ensureProfile(user, username) {
   const ref = doc(db, "users", user.uid);
   const snap = await getDoc(ref);
   if (!snap.exists()) {
-    await setDoc(ref, {
-      username: username || user.displayName || user.email.split("@")[0],
-      photoURL: user.photoURL || "", createdAt: serverTimestamp(),
-    });
+    const name = username || user.displayName || user.email.split("@")[0];
+    await setDoc(ref, { username: name, usernameLower: name.toLowerCase(), photoURL: user.photoURL || "", createdAt: serverTimestamp() });
+  } else if (!snap.data().usernameLower) {
+    await updateDoc(ref, { usernameLower: snap.data().username.toLowerCase() });
   }
   return (await getDoc(ref)).data();
 }
@@ -42,7 +42,7 @@ export function AuthProvider({ children }) {
     reset: (email) => sendPasswordResetEmail(auth, email),
     logout: () => signOut(auth),
     saveProfile: async (data) => {
-      await updateDoc(doc(db, "users", user.uid), data);
+      await updateDoc(doc(db, "users", user.uid), data.username ? { ...data, usernameLower: data.username.toLowerCase() } : data);
       setProfile((p) => ({ ...p, ...data }));
     },
   };

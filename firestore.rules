@@ -34,11 +34,35 @@ service cloud.firestore {
     match /users/{uid}/stats/{doc} {
       allow read: if me(uid);
       allow create, update: if me(uid)
-        && request.resource.data.keys().hasOnly(['exp','level','coins','streak','longestStreak','lastEvaluated'])
+        && request.resource.data.keys().hasOnly(['tasksCompleted','exp','level','coins','streak','longestStreak','lastEvaluated'])
         && request.resource.data.exp is int && request.resource.data.exp >= 0
         && request.resource.data.coins is int && request.resource.data.coins >= 0
         && (resource == null || (request.resource.data.exp <= resource.data.exp + 1000
-                              && request.resource.data.coins <= resource.data.coins + 20));
+                              && request.resource.data.coins <= resource.data.coins + 200));
+    }
+
+    match /users/{uid}/inventory/{doc} {
+      allow read: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['owned','equipped'])
+        && request.resource.data.owned is list
+        && (resource == null || request.resource.data.owned.size() <= resource.data.owned.size() + 1);
+    }
+    match /users/{uid}/achievements/{id} {
+      allow read: if me(uid);
+      allow create: if me(uid) && request.resource.data.keys().hasOnly(['unlockedAt']);
+    }
+    match /users/{uid}/quests/{day} {
+      allow read: if me(uid);
+      allow create, update: if me(uid) && request.resource.data.keys().hasOnly(['claimed','hidden']);
+    }
+    match /users/{uid}/restDays/{id} {
+      allow read: if me(uid);
+      allow create: if me(uid) && id.matches('.*_[1-3]') && request.resource.data.keys().hasOnly(['day']);
+    }
+    match /users/{uid}/transactions/{id} {
+      allow read: if me(uid);
+      allow create: if me(uid) && request.resource.data.keys().hasOnly(['type','amount','note','at']);
     }
 
     match /{document=**} { allow read, write: if false; }

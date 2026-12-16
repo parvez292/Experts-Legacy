@@ -13,7 +13,8 @@ export const saveRoutine = (uid, data, id) => id
 export const deleteRoutine = (uid, id) => deleteDoc(doc(routinesCol(uid), id));
 
 export const isScheduled = (r, key) =>
-  r.active !== false && r.createdKey <= key && (r.days || []).includes(parseKey(key).getDay());
+  r.onceKey ? r.onceKey === key && r.active !== false
+    : r.active !== false && r.createdKey <= key && (r.days || []).includes(parseKey(key).getDay());
 
 const readStats = (snap) => ({ ...DEFAULT_STATS, ...(snap.exists() ? snap.data() : {}) });
 

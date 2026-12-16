@@ -4,6 +4,7 @@ export default function Settings() {
   const [p, setP] = useState(getPrefs()); const [perm, setPerm] = useState(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
   const upd = (n) => { const x = { ...p, ...n }; setP(x); setPrefs(x); };
   const ask = async () => { try { setPerm(await Notification.requestPermission()); } catch { setPerm("unsupported"); } };
+  const loc = (on) => { upd({ loc: on }); if (on && navigator.geolocation) navigator.geolocation.getCurrentPosition(() => {}, () => {}); };
   return (
     <section className="stack">
       <h2>Settings</h2>
@@ -13,7 +14,10 @@ export default function Settings() {
         <label className="row between"><span>Play a sound</span><input type="checkbox" checked={p.sound} onChange={(e) => upd({ sound: e.target.checked })} /></label>
         <p className="muted">Browser notifications: <b>{perm}</b></p>
         {perm === "default" && <button className="btn" onClick={ask}>Allow browser notifications</button>}
-        <p className="muted">Reminders show inside the app while it is open. System notifications while the app is closed need background support that is not part of this version, and the browser never confirms an alarm was set.</p></div>
+        <p className="muted">Reminders show inside the app while it is open. The browser never confirms that an alarm was set.</p></div>
+      <div className="card stack"><strong>Location reminders</strong>
+        <label className="row between"><span>Alert me when I am near a task's place</span><input type="checkbox" checked={!!p.loc} onChange={(e) => loc(e.target.checked)} /></label>
+        <p className="muted">Works only while the app is open, within about 150 m. Takes effect next time you open the app. Background geofencing is not available in browsers.</p></div>
     </section>
   );
 }

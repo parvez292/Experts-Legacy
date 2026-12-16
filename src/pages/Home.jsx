@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { onSnapshot } from "firebase/firestore";
 import { useAuth } from "../contexts/AuthContext";
-import { routinesCol, logRef, statsRef, isScheduled, completeTask, evaluatePastDays } from "../features/routines/routineService";
+import { routinesCol, logRef, statsRef, isScheduled, evaluatePastDays } from "../features/routines/routineService";
 import { DEFAULT_STATS, expForLevel } from "../features/gamification/config";
 import { dateKey } from "../utils/date";
+import { completeOrQueue, usePending } from "../services/sync";
+import Reschedule from "../features/routines/Reschedule";
 
 export default function Home() {
   const { user, profile } = useAuth();
@@ -12,7 +14,7 @@ export default function Home() {
   const [err, setErr] = useState(""); const [busy, setBusy] = useState("");
 
   useEffect(() => {
-    const check = () => { setKey(dateKey()); evaluatePastDays(user.uid).catch(() => setErr("Could not update past days.")); };
+    const check = () => { setKey(dateKey()); evaluatePastDays(user.uid).catch(() => {}); };
     check();
     document.addEventListener("visibilitychange", check);
     return () => document.removeEventListener("visibilitychange", check);
@@ -27,11 +29,12 @@ export default function Home() {
   }, [user.uid, key]);
 
   const today = (routines || []).filter((r) => isScheduled(r, key)).sort((a, b) => a.start.localeCompare(b.start));
-  const done = today.filter((r) => log.completed?.[r.id]).length;
+  const pend = usePending(key);
+  const done = today.filter((r) => log.completed?.[r.id] || pend.has(r.id)).length;
   const pct = today.length ? Math.round((done / today.length) * 100) : 0;
   const base = expForLevel(stats.level), next = expForLevel(stats.level + 1);
   const lvlPct = Math.min(100, Math.round(((stats.exp - base) / (next - base)) * 100));
-  const complete = async (r) => { setBusy(r.id); setErr(""); try { await completeTask(user.uid, r, key); } catch { setErr("Could not save. Try again."); } setBusy(""); };
+  const complete = async (r) => { setBusy(r.id); setErr(""); try { await completeOrQueue(user.uid, r, key); } catch { setErr("Could not save. Try again."); } setBusy(""); };
 
   return (
     <section className="stack">
@@ -48,13 +51,14 @@ export default function Home() {
         <div className="bar"><i style={{ width: pct + "%" }} /></div>
         <p className="muted">{today.length} tasks · {done} done · {today.length - done} pending</p>
       </div>
+      <Reschedule uid={user.uid} routines={routines} todayKey={key} />
       {err && <p role="alert" className="error">{err}</p>}
       {routines === null ? <p className="muted" role="status">Loading…</p> : !today.length
         ? <div className="card"><p className="muted">Nothing scheduled today. Add tasks in the Routine tab.</p></div>
-        : today.map((r) => { const d = !!log.completed?.[r.id]; return (
+        : today.map((r) => { const d = !!log.completed?.[r.id] || pend.has(r.id); return (
           <div key={r.id} className={`card task p-${r.priority}`}>
             <button className={d ? "check on" : "check"} aria-label={d ? `${r.title} completed` : `Complete ${r.title}`} aria-pressed={d} disabled={d || busy === r.id} onClick={() => complete(r)}>{d ? "✓" : ""}</button>
-            <div className="grow"><strong className={d ? "done" : ""}>{r.title}</strong><p className="muted">{r.start}–{r.end} · {r.priority}</p></div>
+            <div className="grow"><strong className={d ? "done" : ""}>{r.title}</strong><p className="muted">{r.start}–{r.end} · {r.priority}{r.location?.label ? ` · 📍${r.location.label}` : ""}{pend.has(r.id) && !log.completed?.[r.id] ? " · waiting to sync" : ""}</p></div>
           </div>); })}
     </section>
   );

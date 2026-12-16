@@ -151,6 +151,34 @@ service cloud.firestore {
         && request.resource.data.minutes is int && request.resource.data.minutes >= 1 && request.resource.data.minutes <= 240;
     }
 
+    // Accountability buddies: shared data exists only while status is 'active' and disappears on revoke.
+    match /buddies/{id} {
+      allow read: if request.auth != null && (resource.data.owner == request.auth.uid || resource.data.buddy == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.buddy
+        && request.resource.data.status == 'pending' && request.resource.data.notifyMissed is bool
+        && request.resource.data.keys().hasOnly(['owner','buddy','ownerName','buddyName','status','notifyMissed','at'])
+        && (exists(/databases/$(database)/documents/friendships/$(request.auth.uid + '_' + request.resource.data.buddy))
+            || exists(/databases/$(database)/documents/friendships/$(request.resource.data.buddy + '_' + request.auth.uid)));
+      allow update: if request.auth != null && (
+        (resource.data.buddy == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        || (resource.data.owner == request.auth.uid && request.resource.data.notifyMissed is bool
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notifyMissed'])));
+      allow delete: if request.auth != null && (resource.data.owner == request.auth.uid || resource.data.buddy == request.auth.uid);
+    }
+    match /buddyShares/{id} {
+      allow read: if request.auth != null && (resource.data.owner == request.auth.uid
+        || (resource.data.buddy == request.auth.uid && get(/databases/$(database)/documents/buddies/$(id)).data.status == 'active'));
+      allow create, update: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.buddy
+        && get(/databases/$(database)/documents/buddies/$(id)).data.status == 'active'
+        && request.resource.data.keys().hasOnly(['owner','buddy','date','total','done','streak','level','missed','at'])
+        && request.resource.data.missed is list && request.resource.data.missed.size() <= 20
+        && (get(/databases/$(database)/documents/buddies/$(id)).data.notifyMissed || request.resource.data.missed.size() == 0);
+      allow delete: if request.auth != null && (resource.data.owner == request.auth.uid || resource.data.buddy == request.auth.uid);
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }

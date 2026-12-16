@@ -96,6 +96,54 @@ service cloud.firestore {
         && request.resource.data.weekExp >= 0 && request.resource.data.monthExp >= 0;
     }
 
+    match /conversations/{id} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null && request.auth.uid in request.resource.data.members
+        && exists(/databases/$(database)/documents/friendships/$(id))
+        && get(/databases/$(database)/documents/friendships/$(id)).data.members == request.resource.data.members
+        && request.resource.data.keys().hasOnly(['members','lastMessage','lastAt','lastFrom','unread']);
+      allow update: if request.auth != null && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && request.resource.data.keys().hasOnly(['members','lastMessage','lastAt','lastFrom','unread']);
+      match /messages/{mid} {
+        allow read: if request.auth != null && request.auth.uid in get(/databases/$(database)/documents/conversations/$(id)).data.members;
+        allow create: if request.auth != null && request.resource.data.from == request.auth.uid
+          && request.resource.data.keys().hasOnly(['from','text','at'])
+          && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
+          && request.auth.uid in getAfter(/databases/$(database)/documents/conversations/$(id)).data.members;
+      }
+    }
+    // Gifts: sender's balance must drop by the amount in the same transaction; receiver's must rise on claim.
+    match /gifts/{id} {
+      allow read: if request.auth != null && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.from == request.auth.uid
+        && request.resource.data.keys().hasOnly(['from','to','toName','fromName','amount','status','day','at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount is int && request.resource.data.amount >= 1 && request.resource.data.amount <= 100
+        && (exists(/databases/$(database)/documents/friendships/$(request.auth.uid + '_' + request.resource.data.to))
+            || exists(/databases/$(database)/documents/friendships/$(request.resource.data.to + '_' + request.auth.uid)))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/stats/game).data.coins
+           == get(/databases/$(database)/documents/users/$(request.auth.uid)/stats/game).data.coins - request.resource.data.amount;
+      allow update: if request.auth != null && resource.data.to == request.auth.uid && resource.data.status == 'pending'
+        && request.resource.data.status == 'claimed'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/stats/game).data.coins
+           == get(/databases/$(database)/documents/users/$(request.auth.uid)/stats/game).data.coins + resource.data.amount;
+    }
+    match /marketplace/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid','ownerName','title','description','category','tasks','likedBy','createdAt'])
+        && request.resource.data.title is string && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 80
+        && request.resource.data.tasks is list && request.resource.data.tasks.size() >= 1 && request.resource.data.tasks.size() <= 30
+        && request.resource.data.likedBy.size() == 0;
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])
+        && request.resource.data.likedBy.toSet().difference(resource.data.likedBy.toSet()).hasOnly([request.auth.uid])
+        && resource.data.likedBy.toSet().difference(request.resource.data.likedBy.toSet()).hasOnly([request.auth.uid]);
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /{document=**} { allow read, write: if false; }
   }
 }
